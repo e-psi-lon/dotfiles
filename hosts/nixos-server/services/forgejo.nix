@@ -14,7 +14,7 @@ in
 
   users.users.forgejo-runner-main = {
     isSystemUser = true;
-    home = "/var/lib/forgejo-runner-main";
+    home = "/var/lib/forgejo-runner/main";
     group = "forgejo-runner-main";
     deterministicSubUidGidRange = true;
     linger = true;
@@ -92,7 +92,7 @@ in
             "/run/user/${toString config.users.users.forgejo-runner-main.uid}/podman/podman.sock"
           ];
         };
-        runner.labels = [ 
+        runner.labels = [
           "docker:docker://node:current" "docker:docker://"
           "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
         ];
@@ -108,7 +108,7 @@ in
     user.sockets.podman.wantedBy = [ "sockets.target" ];
     services.forgejo-runner-main = {
       after = [
-        "forgejo.service"
+        "forgejo.service" 
         "user@${toString config.users.users.forgejo-runner-main.uid}.service"
       ];
       wants = [
