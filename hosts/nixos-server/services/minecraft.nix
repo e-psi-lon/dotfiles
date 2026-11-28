@@ -73,6 +73,7 @@ in
     services.mc-server = {
       description = "Minecraft Server";
       after = [ "network.target" ];
+      conflicts = [ "satisfactory.service" ];
       path = with pkgs; [
         bash
         java-version
@@ -93,7 +94,7 @@ in
         Restart = "on-failure";
         RestartSec = 5;
         KillSignal = "SIGINT";
-        TimeoutStopSec = 60;
+        TimeoutStopSec = 180;
         # Enable when systemd 263 gets released
         # StandardInput = "broker-log";
         # StandardOutput = "inherit";

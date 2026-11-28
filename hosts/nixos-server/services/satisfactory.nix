@@ -9,20 +9,23 @@ in
       group = "satisfactory";
       home = stateDir;
     };
-    groups.satisfactory = {};
+    groups.satisfactory = { };
   };
 
   networking.firewall = {
-    allowedTCPPorts = [ 7777 8888 ];
+    allowedTCPPorts = [
+      7777
+      8888
+    ];
     allowedUDPPorts = [ 7777 ];
   };
 
   systemd.services.satisfactory = {
-    wantedBy = [ "multi-user.target" ];
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
+    conflicts = [ "minecraft.service" ];
     environment.HOME = stateDir;
-    startLimitIntervalSec = 600; 
+    startLimitIntervalSec = 600;
     startLimitBurst = 5;
     serviceConfig = {
       User = "satisfactory";
