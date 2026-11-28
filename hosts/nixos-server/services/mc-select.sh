@@ -76,7 +76,8 @@ cmd_create() {
     dir="$SERVERS_ROOT/$name"
     [ ! -e "$dir" ] || die "already exists: $dir"
 
-    install -d -m 0750 -o "$MC_USER" -g "$MC_GROUP" "$dir"
+    install -d -m 0770 -o "$MC_USER" -g "$MC_GROUP" "$dir"
+    chmod 2770 "$dir"
 
     cat > "$dir/eula.txt" <<EOF
 # https://aka.ms/MinecraftEULA

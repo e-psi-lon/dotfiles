@@ -1,4 +1,9 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 let
   serversRoot = "/var/lib/mc-servers"; # Each subfolder is a self-contained server
@@ -19,7 +24,12 @@ let
 
   selectServer = pkgs.writeShellApplication {
     name = "mc-select";
-    runtimeInputs = with pkgs; [ fzf coreutils systemd findutils ];
+    runtimeInputs = with pkgs; [
+      fzf
+      coreutils
+      systemd
+      findutils
+    ];
     text = ''
       SERVERS_ROOT="${serversRoot}"
       ACTIVE_LINK="${activeLink}"
@@ -28,7 +38,10 @@ let
   };
 in
 {
-  environment.systemPackages = [ selectServer java-version pkgs.dtach ];
+  environment.systemPackages = [
+    selectServer
+    java-version
+  ];
   users = {
     users = {
       minecraft = {
@@ -38,7 +51,7 @@ in
       };
       ${config.username}.extraGroups = [ "minecraft" ];
     };
-    groups.minecraft = {};
+    groups.minecraft = { };
   };
 
   networking.firewall.allowedTCPPorts = [ 25565 ];
@@ -46,17 +59,34 @@ in
     tmpfiles.rules = [
       "A+ /var/lib/mc-servers - - - - group:minecraft:rwx,default:group:minecraft:rwx"
     ];
+    sockets.mc-server = {
+      bindsTo = [ "mc-server.service" ];
+      socketConfig = {
+        ListenFIFO = "/run/mc-server.stdin";
+        SocketMode = "0660";
+        SocketUser = "minecraft";
+        SocketGroup = "minecraft";
+        RemoveOnStop = true;
+        FlushPending = true;
+      };
+    };
     services.mc-server = {
       description = "Minecraft Server";
       after = [ "network.target" ];
-      path = with pkgs; [ dtach bash java-version  ];
+      path = with pkgs; [
+        bash
+        java-version
+      ];
 
       serviceConfig = {
         User = "minecraft";
         Group = "minecraft";
         WorkingDirectory = activeLink;
-        ExecStart = "${lib.getExe pkgs.dtach} -N /run/mc-server/console.sock ${activeLink}/run.sh";
-        StateDirectory = [ "mc-profiles" "mc-servers" ];
+        ExecStart = "${activeLink}/run.sh";
+        StateDirectory = [
+          "mc-profiles"
+          "mc-servers"
+        ];
         StateDirectoryMode = "0750";
         RuntimeDirectory = "mc-server";
         RuntimeDirectoryMode = "0750";
@@ -68,6 +98,10 @@ in
         # StandardInput = "broker-log";
         # StandardOutput = "inherit";
         # StandardError = "inherit";
+        # Fallback to socket and journal in the meantime
+        StandardInput = "socket";
+        StandardOutput = "journal";
+        StandardError = "journal";
         NoNewPrivileges = true;
         CapabilityBoundingSet = "";
         AmbientCapabilities = "";
