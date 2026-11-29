@@ -87,7 +87,7 @@ in
         mode = "0750";
       }
       {
-        directory = "/var/lib/forgejo-runner-main";
+        directory = "/var/lib/forgejo-runner";
         user = "forgejo-runner-main";
         group = "forgejo-runner-main";
         mode = "0750";
