@@ -14,7 +14,7 @@ in
 
   users.users.forgejo-runner-main = {
     isSystemUser = true;
-    home = "/var/lib/forgejo-runner-main";
+    home = "/var/lib/forgejo-runner/main";
     group = "forgejo-runner-main";
     deterministicSubUidGidRange = true;
     linger = true;
@@ -69,6 +69,13 @@ in
     };
     nginx = {
       upstreams.forgejo.servers."${localAddress}" = { };
+      appendHttpConfig = ''
+        geo $is_local {
+          default 0;
+          127.0.0.1 1;
+          ::1 1;
+        }
+      '';
       virtualHosts.${domain} = {
         useACMEHost = config.mainDomain;
         forceSSL = true;
@@ -76,10 +83,18 @@ in
           "/" = {
             proxyPass = "http://forgejo";
             extraConfig = ''
-              client_max_body_size 150m;
+              client_max_body_size 300m;
+              proxy_request_buffering off;
             '';
           };
-          "^~ /api/actions/".proxyPass = "http://forgejo/api/nonexistent/";
+          "^~ /api/actions/" = {
+            proxyPass = "http://forgejo";
+            extraConfig = ''
+              if ($is_local = 0) {
+                rewrite ^ /api/nonexistent/ break;
+              }
+            '';
+          };
         };
       };
     };
@@ -92,12 +107,12 @@ in
             "/run/user/${toString config.users.users.forgejo-runner-main.uid}/podman/podman.sock"
           ];
         };
-        runner.labels = [ 
+        runner.labels = [
           "docker:docker://node:current" "docker:docker://"
           "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
         ];
         server.connections.default = {
-          url = "http://${localAddress}";
+          url = "https://${domain}";
           uuid = "38666264-3364-3135-3630-653631363136";
         };
       };
@@ -105,41 +120,56 @@ in
     };
   };
   systemd = {
-    user.sockets.podman.wantedBy = [ "sockets.target" ];
-    services.forgejo-runner-main = {
-      after = [
-        "forgejo.service"
-        "user@${toString config.users.users.forgejo-runner-main.uid}.service"
-      ];
-      wants = [
-        "forgejo.service"
-        "user@${toString config.users.users.forgejo-runner-main.uid}.service"
-      ];
-      environment.DOCKER_HOST = "unix:///run/user/${toString config.users.users.forgejo-runner-main.uid}/podman/podman.sock";
-      serviceConfig = {
-        DynamicUser = lib.mkForce false;
-        User = "forgejo-runner-main";
-        SupplementaryGroups = lib.mkForce [ ];
-
-        # hardening that doesn't conflict with the socket
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        PrivateDevices = true;
-        ProtectSystem = "strict";
-        ProtectKernelTunables = true;
-        ProtectKernelModules = true;
-        ProtectControlGroups = true;
-        RestrictAddressFamilies = [
-          "AF_UNIX"
-          "AF_INET"
-          "AF_INET6"
+    user = {
+      sockets.podman.wantedBy = [ "sockets.target" ];
+      settings.Manager.DefaultOOMScoreAdjust = 0;
+    };
+    services = {
+      "user@${toString config.users.users.forgejo-runner-main.uid}" = {
+        overrideStrategy = "asDropin";
+        serviceConfig.OOMScoreAdjust = 0;
+      };
+      forgejo-runner-main = {
+        after = [
+          "forgejo.service" 
+          "user@${toString config.users.users.forgejo-runner-main.uid}.service"
         ];
-        RestrictNamespaces = true;
-        LockPersonality = true;
+        wants = [
+          "forgejo.service"
+          "user@${toString config.users.users.forgejo-runner-main.uid}.service"
+        ];
+        environment.DOCKER_HOST = "unix:///run/user/${toString config.users.users.forgejo-runner-main.uid}/podman/podman.sock";
+        serviceConfig = {
+          DynamicUser = lib.mkForce false;
+          User = "forgejo-runner-main";
+          SupplementaryGroups = lib.mkForce [ ];
+
+          # hardening that doesn't conflict with the socket
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          ProtectSystem = "strict";
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectControlGroups = true;
+          RestrictAddressFamilies = [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+          ];
+          RestrictNamespaces = true;
+          LockPersonality = true;
+        };
       };
     };
   };
-  networking.firewall.allowedTCPPorts = [ sshPort ];
+  networking = {
+    hosts = {
+      "127.0.0.1" = [ "git.e-psi-lon.dev" ];
+      "::1" = [ "git.e-psi-lon.dev" ];
+    };
+    firewall.allowedTCPPorts = [ sshPort ];
+  };
 
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "forgejo-admin" ''

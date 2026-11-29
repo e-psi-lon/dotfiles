@@ -37,6 +37,20 @@
       };
     };
 
+    virtualisation.containers.containersConf.settings = {
+      containers = {
+        base_hosts_file = "none";
+        dns_servers = config.networking.nameservers;
+        dns_searches = [ "." ];
+      };
+      network.pasta_options = [
+        "-a" "10.0.2.100/24"
+        "-a" "fd00::100/64"
+        "-g" "10.0.2.2"
+        "-g" "fd00::1"
+      ];
+    };
+
     users.users.${config.username}.openssh.authorizedKeys.keys = with config.sshKeys; [
       home-hp
       my-phone
