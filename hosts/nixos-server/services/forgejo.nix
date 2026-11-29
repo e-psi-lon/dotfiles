@@ -8,18 +8,44 @@ let
   domain = "git.${config.mainDomain}";
   sshPort = 2222;
   localAddress = "${config.services.forgejo.settings.server.HTTP_ADDR}:${toString config.services.forgejo.settings.server.HTTP_PORT}";
+  runners = {
+    main = {
+      uuid = "38666264-3364-3135-3630-653631363136";
+      labels = [
+        "docker:docker://node:current"
+        "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
+      ];
+      options = null;
+    };
+    nix = {
+      uuid = "66306535-3965-6564-6363-383465616432";
+      labels = [ "nix:docker://ghcr.io/catthehacker/ubuntu:act-22.04" ];
+      options = "--security-opt unmask=ALL --security-opt seccomp=unconfined";
+    };
+  };
+
+  unit = name: "forgejo-runner-${name}";
+  uidOf = name: toString config.users.users.${unit name}.uid;
+  sockOf = name: "/run/user/${uidOf name}/podman/podman.sock";
 in
 {
-  sops.secrets."forgejo-runner/token".restartUnits = [ "forgejo-runner-main.service" ];
-
-  users.users.forgejo-runner-main = {
-    isSystemUser = true;
-    home = "/var/lib/forgejo-runner/main";
-    group = "forgejo-runner-main";
-    deterministicSubUidGidRange = true;
-    linger = true;
+  sops.secrets = lib.mapAttrs' (
+    name: _:
+    lib.nameValuePair "forgejo-runner/${name}/token" { restartUnits = [ "${unit name}.service" ]; }
+  ) runners;
+  users = {
+    users = lib.mapAttrs' (
+      name: _:
+      lib.nameValuePair (unit name) {
+        isSystemUser = true;
+        home = "/var/lib/forgejo-runner/${name}";
+        group = unit name;
+        deterministicSubUidGidRange = true;
+        linger = true;
+      }
+    ) runners;
+    groups = lib.mapAttrs' (name: _: lib.nameValuePair (unit name) { }) runners;
   };
-  users.groups.forgejo-runner-main = { };
   services = {
     openssh = {
       ports = [ sshPort ];
@@ -98,70 +124,72 @@ in
         };
       };
     };
-    forgejo-runner.instances.main = {
+    forgejo-runner.instances = lib.mapAttrs (name: r: {
       enable = true;
       settings = {
         container = {
-          docker_host = "unix:///run/user/${toString config.users.users.forgejo-runner-main.uid}/podman/podman.sock";
-          valid_volumes = [
-            "/run/user/${toString config.users.users.forgejo-runner-main.uid}/podman/podman.sock"
-          ];
-        };
-        runner.labels = [
-          "docker:docker://node:current" "docker:docker://"
-          "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
-        ];
+          docker_host = "unix://${sockOf name}";
+          valid_volumes = [ (sockOf name) ];
+        }
+        // lib.optionalAttrs (r.options != null) { options = r.options; };
+        runner.labels = r.labels;
         server.connections.default = {
           url = "https://${domain}";
-          uuid = "38666264-3364-3135-3630-653631363136";
+          uuid = r.uuid;
         };
       };
-      secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner/token".path;
-    };
+      secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner/${name}/token".path;
+    }) runners;
   };
   systemd = {
+    tmpfiles.rules = lib.mapAttrsToList (
+      name: _: "d /var/lib/forgejo-runner/${name} 0750 ${unit name} ${unit name} -"
+    ) runners;
     user = {
       sockets.podman.wantedBy = [ "sockets.target" ];
       settings.Manager.DefaultOOMScoreAdjust = 0;
     };
-    services = {
-      "user@${toString config.users.users.forgejo-runner-main.uid}" = {
-        overrideStrategy = "asDropin";
-        serviceConfig.OOMScoreAdjust = 0;
-      };
-      forgejo-runner-main = {
-        after = [
-          "forgejo.service" 
-          "user@${toString config.users.users.forgejo-runner-main.uid}.service"
-        ];
-        wants = [
-          "forgejo.service"
-          "user@${toString config.users.users.forgejo-runner-main.uid}.service"
-        ];
-        environment.DOCKER_HOST = "unix:///run/user/${toString config.users.users.forgejo-runner-main.uid}/podman/podman.sock";
-        serviceConfig = {
-          DynamicUser = lib.mkForce false;
-          User = "forgejo-runner-main";
-          SupplementaryGroups = lib.mkForce [ ];
-
-          # hardening that doesn't conflict with the socket
-          NoNewPrivileges = true;
-          PrivateTmp = true;
-          PrivateDevices = true;
-          ProtectSystem = "strict";
-          ProtectKernelTunables = true;
-          ProtectKernelModules = true;
-          ProtectControlGroups = true;
-          RestrictAddressFamilies = [
-            "AF_UNIX"
-            "AF_INET"
-            "AF_INET6"
+    services =
+      lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair (unit name) {
+          after = [
+            "forgejo.service"
+            "user@${uidOf name}.service"
           ];
-          RestrictNamespaces = true;
-          LockPersonality = true;
-        };
-      };
-    };
+          wants = [
+            "forgejo.service"
+            "user@${uidOf name}.service"
+          ];
+          environment.DOCKER_HOST = "unix://${sockOf name}";
+          serviceConfig = {
+            DynamicUser = lib.mkForce false;
+            User = unit name;
+            SupplementaryGroups = lib.mkForce [ ];
+            NoNewPrivileges = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectSystem = "strict";
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectControlGroups = true;
+            RestrictAddressFamilies = [
+              "AF_UNIX"
+              "AF_INET"
+              "AF_INET6"
+            ];
+            RestrictNamespaces = true;
+            LockPersonality = true;
+          };
+        }
+      ) runners
+      // lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair "user@${uidOf name}" {
+          overrideStrategy = "asDropin";
+          serviceConfig.OOMScoreAdjust = 0;
+        }
+      ) runners;
   };
   networking = {
     hosts = {

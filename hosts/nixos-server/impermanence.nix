@@ -86,12 +86,7 @@ in
         group = "grafana";
         mode = "0750";
       }
-      {
-        directory = "/var/lib/forgejo-runner";
-        user = "forgejo-runner-main";
-        group = "forgejo-runner-main";
-        mode = "0750";
-      }
+      "/var/lib/forgejo-runner"
       {
         directory = "/var/lib/mc-profiles";
         user = "minecraft";

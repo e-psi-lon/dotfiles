@@ -49,8 +49,9 @@ range = [700, 799]
 [services.ids]
 # forgejo = 700
 forgejo-runner-main = 701
-# vaultwarden = 702
-# acme = 703
+forgejo-runner-nix = 702
+# vaultwarden = 714
+# acme = 715
 minecraft = 718
 satisfactory = 777
 
