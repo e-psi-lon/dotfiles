@@ -86,9 +86,17 @@ in
     MemoryDenyWriteExecute = true;
     RestrictNamespaces = true;
     RestrictRealtime = true;
-    RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
+    RestrictAddressFamilies = [
+      "AF_UNIX"
+      "AF_INET"
+      "AF_INET6"
+    ];
     SystemCallArchitectures = "native";
-    SystemCallFilter = [ "@system-service" "~@privileged" "~@resources" ];
+    SystemCallFilter = [
+      "@system-service"
+      "~@privileged"
+      "~@resources"
+    ];
     UMask = "0077";
     IPAddressDeny = "any";
     IPAddressAllow = [ "localhost" ];

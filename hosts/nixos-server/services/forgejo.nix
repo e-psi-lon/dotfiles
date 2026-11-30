@@ -138,7 +138,8 @@ in
           uuid = r.uuid;
         };
       };
-      secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner/${name}/token".path;
+      secrets.server.connections.default.token_url =
+        config.sops.secrets."forgejo-runner/${name}/token".path;
     }) runners;
   };
   systemd = {

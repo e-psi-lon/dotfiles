@@ -72,7 +72,10 @@ in
     };
     services.mc-server = {
       description = "Minecraft Server";
-      after = [ "network.target" "mc-server.socket" ];
+      after = [
+        "network.target"
+        "mc-server.socket"
+      ];
       requires = [ "mc-server.socket" ];
       conflicts = [ "satisfactory.service" ];
       path = with pkgs; [
