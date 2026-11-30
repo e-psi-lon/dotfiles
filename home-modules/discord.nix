@@ -115,10 +115,6 @@
           enable = true;
           mode = 3;
         };
-        showHiddenChannels = {
-          enable = true;
-          defaultAllowedUsersAndRolesDropdownState = true;
-        };
         showHiddenThings.enable = true;
         showTimeoutDuration.enable = true;
         sortFriendRequests = {

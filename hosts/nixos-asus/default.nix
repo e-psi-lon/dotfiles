@@ -42,6 +42,10 @@
 
   programs.fuse.enable = true;
 
+  nixpkgs.config.permittedInsecurePackages = [
+    "clion-2026.2.4.1"
+  ];
+
   nix = {
     optimise.automatic = true;
     settings.trusted-users = [
