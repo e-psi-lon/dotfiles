@@ -19,9 +19,11 @@ let
     ${mount} -t btrfs -o subvolid=5 ${lib.escapeShellArg rootDevice} "$mountPoint"
     trap '${umount} "$mountPoint"' EXIT
 
+    if ${btrfs} subvolume show "$mountPoint/root-old" >/dev/null 2>&1; then
+      ${btrfs} subvolume delete --recursive "$mountPoint/root-old"
+    fi
     if ${btrfs} subvolume show "$mountPoint/root" >/dev/null 2>&1; then
-      ${btrfs} subvolume delete --recursive "$mountPoint/root"
-      ${btrfs} subvolume sync "$mountPoint"
+      mv "$mountPoint/root" "$mountPoint/root-old"
     fi
     ${btrfs} subvolume create "$mountPoint/root"
     for d in /var/log /var/lib/nixos; do
@@ -39,10 +41,9 @@ in
 
   boot.initrd.systemd = {
     storePaths = with pkgs; [
-      wipeScript
       util-linux
       btrfs-progs
-    ];
+    ] ++ [ wipeScript ];
     initrdBin = [
       pkgs.btrfs-progs
       pkgs.util-linux
