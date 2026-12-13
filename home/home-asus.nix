@@ -136,10 +136,10 @@
       nixfmt
       nixd
       jetbrains-toolbox
-      jetbrains.idea
-      jetbrains.pycharm
-      jetbrains.webstorm
-      jetbrains.clion
+      intellij-idea
+      pycharm
+      webstorm
+      clion
       android-studio
       gource
       kobweb-cli-bin
@@ -165,9 +165,7 @@
       cemu
       pcsx2
       mgba
-      (pegasus-frontend.overrideAttrs (old: {
-        cmakeFlags = (old.cmakeFlags or [ ]) ++ [ "-DCMAKE_CXX_STANDARD=17" ];
-      }))
+      pegasus-frontend
       steam-rom-manager
 
       # Global languages
