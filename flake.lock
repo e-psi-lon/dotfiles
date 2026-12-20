@@ -319,13 +319,13 @@
       "locked": {
         "lastModified": 1797768797,
         "narHash": "sha256-mN+ohIgnsEM655Uo4afP/AskICpUpSTx05+k+i6hnxA=",
-        "owner": "FlameFlag",
+        "owner": "4evy",
         "repo": "nixcord",
         "rev": "0f9955832533e93e2a883fa3154bfeb120ac5afd",
         "type": "github"
       },
       "original": {
-        "owner": "FlameFlag",
+        "owner": "4evy",
         "repo": "nixcord",
         "type": "github"
       }
