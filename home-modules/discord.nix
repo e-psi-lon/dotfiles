@@ -3,8 +3,14 @@
     enable = true;
     discord = {
       enable = true;
-      vencord.enable = true;
-      openASAR.enable = true;
+      phoenix = {
+        enable = true;
+        clientMod = "sunbird";
+      };
+      electron = {
+        enable = true;
+        clientMod = "vencord";
+      };
     };
     quickCss = builtins.readFile (config.paths.resources + "/discord/quickCss.css");
     vesktop = {
