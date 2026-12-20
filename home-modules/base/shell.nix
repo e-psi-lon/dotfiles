@@ -3,6 +3,7 @@
     atuin = {
       enable = true;
       enableZshIntegration = true;
+      settings.logs.dir = "${config.xdg.stateHome}/atuin/logs";
     };
     oh-my-posh = {
       enable = true;
@@ -30,5 +31,9 @@
       enable = true;
       extensions = with pkgs; [ gh-contribs ];
     };
+  };
+  home.sessionVariables = {
+    ATUIN_HOME = "${config.xdg.dataHome}/atuin";
+    ATUIN_CONFIG_DIR = "${config.xdg.configHome}/atuin";
   };
 }
