@@ -8,6 +8,7 @@
   programs.zsh = {
     completionInit = "zstyle '*:compinit' arguments -d ~/.cache/zsh/zcompdump";
     enable = true;
+    history.path = "${config.xdg.dataHome}/zsh/history";
     plugins = with pkgs; [
       {
         name = "fast-syntax-highlighting";
