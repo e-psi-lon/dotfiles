@@ -42,13 +42,26 @@
     tmux = {
       enable = true;
       reverseSplit = true;
+      mouse = true;
+      clock24 = true;
+      focusEvents = true;
+      terminal = "tmux-256color";
+      historyLimit = 10000;
       plugins = with pkgs.tmuxPlugins; [
+        (onedark-theme.overrideAttrs (old: {
+          postInstall = (old.postInstall or "") + ''
+            chmod -R u+w $out/share/tmux-plugins/onedark-theme
+            substituteInPlace $out/share/tmux-plugins/onedark-theme/tmux-onedark-theme.tmux \
+              --replace-fail '#!/bin/bash' '#!${pkgs.bash}/bin/bash'
+          '';
+        }))
         prefix-highlight
         yank
         battery
-        onedark-theme
-        vim-tmux-focus-events
       ];
+      extraConfig = ''
+        set -as terminal-features ",*:RGB"
+      '';
     };
     fzf.tmux.enableShellIntegration = true;
     nixvim = {
