@@ -54,6 +54,8 @@ forgejo-runner-nix = 702
 # acme = 715
 minecraft = 718
 satisfactory = 777
+redis-epsi-bot = 780
+redis-epsi-bot-dev = 781
 
 [monitoring]
 range = [800, 899]
