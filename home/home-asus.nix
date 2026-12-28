@@ -174,7 +174,7 @@
       dolphin-emu
       melonds
       azahar
-      nestopia-ue
+      nestopia
       cemu
       pcsx2
       mgba
