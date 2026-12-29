@@ -183,7 +183,7 @@ in
         name = "systemd-cryptsetup@${d.name}";
         value = {
           after = [ "sops-install-secrets.service" ];
-          requires = [ "sops-install-secrets.service" ];
+          wants = [ "sops-install-secrets.service" ];
           overrideStrategy = "asDropin";
         };
       }) devices
