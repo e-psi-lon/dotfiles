@@ -23,7 +23,7 @@ in
   systemd.services.satisfactory = {
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
-    conflicts = [ "minecraft.service" ];
+    conflicts = [ "mc-server.service" ];
     environment.HOME = stateDir;
     startLimitIntervalSec = 600;
     startLimitBurst = 5;
@@ -48,6 +48,14 @@ in
       ProtectSystem = "strict";
       ProtectHome = true;
       PrivateTmp = true;
+      CapabilityBoundingSet = "";
+      PrivateDevices = true;
+      ProtectClock = true;
+      ProtectControlGroups = true;
+      ProtectKernelModules = true;
+      RestrictSUIDSGID = true;
+      RestrictRealtime = true;
+      RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" ];
     };
   };
 }

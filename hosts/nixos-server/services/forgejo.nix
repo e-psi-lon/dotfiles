@@ -113,12 +113,15 @@ in
               proxy_request_buffering off;
             '';
           };
-          "^~ /api/actions/".extraConfig = ''
-            error_page 418 = @forgejo_404;rewrite ^ /api/nonexistent/ break;
-            if ($is_local = 0) {
-              return 418;
-            }
-          '';
+          "^~ /api/actions/" = {
+            proxyPass = "http://forgejo";
+            extraConfig = ''
+              error_page 418 = @forgejo_404;
+              if ($is_local = 0) {
+                return 418;
+              }
+            '';
+          };
           "@forgejo_404" = {
             proxyPass = "http://forgejo";
             extraConfig = ''

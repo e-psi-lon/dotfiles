@@ -14,6 +14,7 @@
       settings = {
         PasswordAuthentication = lib.mkDefault false;
         PermitRootLogin = lib.mkDefault "no";
+        KbdInteractiveAuthentication = lib.mkDefault false;
         X11Forwarding = lib.mkDefault true;
         MaxAuthTries = lib.mkDefault 3;
         MaxSessions = lib.mkDefault 2;

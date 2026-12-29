@@ -1,4 +1,8 @@
 { config, ... }: {
+  services.resolved.settings.Resolve = {
+    LLMNR = false;
+    MulticastDNS = false;
+  };
   networking = {
     useDHCP = false;
     interfaces.ens3 = {
